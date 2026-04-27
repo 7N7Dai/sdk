@@ -1,121 +1,74 @@
 # @7n7d/sdk
 
-TypeScript SDK for the **7N7D DeFi protocol** on Arbitrum Sepolia.
+TypeScript SDK for the 7N7D protocol — REST API and on-chain contract interactions.
 
-Built with [viem](https://viem.sh) — no ethers.js dependency.
-
-## Install
+## Installation
 
 ```bash
-npm install @7n7d/sdk viem
+npm install @7n7d/sdk
+# or
+pnpm add @7n7d/sdk
 ```
 
 ## Quick Start
 
-```ts
-import { SevenNSevenD } from '@7n7d/sdk';
-import { parseUnits } from 'viem';
+```typescript
+import { SevenNSevenD } from "@7n7d/sdk";
 
 const client = new SevenNSevenD({
-  rpcUrl: 'https://sepolia-rollup.arbitrum.io/rpc',
-  privateKey: '0xYOUR_PRIVATE_KEY',
+  apiKey: "your-api-key",
+  network: "testnet",
+  privateKey: process.env.PRIVATE_KEY, // optional, for on-chain txs
 });
 
-// Check USDC balance
-const balance = await client.getUSDCBalance();
-console.log('USDC balance:', balance);
+// REST API
+const status = await client.api.status();
+const positions = await client.api.positions();
+const chat = await client.api.chat("What is the current APY?");
 
-// Deposit 100 USDC into the trading vault
-const txHash = await client.vault.deposit(parseUnits('100', 6));
-console.log('Deposit tx:', txHash);
+// Vault (ERC-4626)
+await client.vault.deposit("1000"); // Deposit 1000 USDC
+await client.vault.withdraw("500"); // Request withdrawal of 500 shares
+const tvl = await client.vault.totalAssets();
+const price = await client.vault.sharePrice();
 
-// Get vault shares
-const shares = await client.vault.getShares();
-console.log('Vault shares:', shares);
+// Staking
+await client.staking.stake("1000"); // Stake 1000 7N7D
+await client.staking.unstake("500"); // Unstake 500 7N7D
+const rewards = await client.staking.earned("0x...");
+await client.staking.claim(); // Claim USDC rewards
 
-// Buy 7N7D tokens
-await client.token.buy(parseUnits('1', 18));
-
-// Stake tokens
-await client.token.stake(parseUnits('100', 18));
-
-// Claim staking rewards
-await client.token.claimRewards();
-
-// Check agent trading status
-const status = await client.getStatus();
-console.log('Agent status:', status);
+// Token
+const balance = await client.token.balance("0x...");
+await client.token.approve("0x...", "1000");
 ```
 
-## Using an Existing Wallet Client
+## Configuration
 
-If you already have a viem `WalletClient`, pass it directly:
+| Option       | Required | Default                                  | Description                     |
+| ------------ | -------- | ---------------------------------------- | ------------------------------- |
+| `apiKey`     | Yes      | —                                        | API key for agent endpoints     |
+| `apiUrl`     | No       | `https://api-testnet-7n7d.herokuapp.com` | Base URL for the REST API       |
+| `rpcUrl`     | No       | `https://rpc.sepolia.org`                | Ethereum JSON-RPC URL           |
+| `privateKey` | No       | —                                        | Private key for on-chain txs    |
+| `network`    | No       | `"testnet"`                              | `"testnet"` or `"mainnet"`      |
 
-```ts
-import { createWalletClient, http } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
-import { arbitrumSepolia } from 'viem/chains';
-import { SevenNSevenD } from '@7n7d/sdk';
+## Error Handling
 
-const walletClient = createWalletClient({
-  account: privateKeyToAccount('0x...'),
-  chain: arbitrumSepolia,
-  transport: http('https://sepolia-rollup.arbitrum.io/rpc'),
-});
+The SDK exports typed error classes:
 
-const client = new SevenNSevenD({
-  rpcUrl: 'https://sepolia-rollup.arbitrum.io/rpc',
-  walletClient,
-});
+- `ApiError` — HTTP errors from the REST API
+- `ContractError` — On-chain transaction failures
+- `ConfigError` — Invalid configuration
+
+```typescript
+import { ApiError, ContractError } from "@7n7d/sdk";
+
+try {
+  await client.vault.deposit("1000");
+} catch (err) {
+  if (err instanceof ContractError) {
+    console.error("Transaction failed:", err.message);
+  }
+}
 ```
-
-## API Reference
-
-### `new SevenNSevenD(config)`
-
-| Parameter      | Type                | Description                         |
-| -------------- | ------------------- | ----------------------------------- |
-| `rpcUrl`       | `string`            | Arbitrum Sepolia RPC endpoint       |
-| `privateKey`   | `` `0x${string}` `` | Private key (alternative to wallet) |
-| `walletClient` | `WalletClient`      | viem wallet client (alternative)    |
-| `agentApiUrl`  | `string?`           | Override agent API base URL         |
-
-### Vault Methods
-
-| Method                      | Description                              |
-| --------------------------- | ---------------------------------------- |
-| `vault.deposit(amount)`     | Deposit USDC (auto-approves if needed)   |
-| `vault.withdraw(amount)`    | Withdraw from vault (7-day timelock)     |
-| `vault.getShares()`         | Get caller's vault share balance         |
-
-### Token Methods
-
-| Method                      | Description                              |
-| --------------------------- | ---------------------------------------- |
-| `token.buy(amount)`         | Buy 7N7D tokens with ETH                |
-| `token.stake(amount)`       | Stake 7N7D tokens (auto-approves)        |
-| `token.unstake(amount)`     | Unstake 7N7D tokens                      |
-| `token.claimRewards()`      | Claim accumulated staking rewards        |
-
-### Utility Methods
-
-| Method              | Description                            |
-| ------------------- | -------------------------------------- |
-| `getUSDCBalance()`  | Get connected wallet's USDC balance    |
-| `getStatus()`       | Fetch agent trading status from API    |
-| `address`           | Connected wallet address (getter)      |
-
-## Contract Addresses (Arbitrum Sepolia)
-
-| Contract      | Address                                      |
-| ------------- | -------------------------------------------- |
-| USDC          | `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` |
-| TradingVault  | `0x0000000000000000000000000000000000000001`  |
-| 7N7D Token    | `0x0000000000000000000000000000000000000002`  |
-| Staking       | `0x0000000000000000000000000000000000000003`  |
-
-> ⚠️ Vault, Token, and Staking addresses are placeholders. Update before mainnet.
-
-## License
-
-MIT

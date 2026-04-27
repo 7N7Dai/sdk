@@ -1,13 +1,45 @@
-/** Contract addresses on Arbitrum Sepolia (placeholder — update before mainnet) */
-export const ADDRESSES = {
-  USDC: '0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d' as const,
-  TRADING_VAULT: '0x0000000000000000000000000000000000000001' as const,
-  TOKEN_7N7D: '0x0000000000000000000000000000000000000002' as const,
-  STAKING: '0x0000000000000000000000000000000000000003' as const,
+export const NETWORKS = {
+  testnet: {
+    chainId: 11155111,
+    name: "Sepolia",
+    rpcUrl: "https://rpc.sepolia.org",
+    explorerUrl: "https://sepolia.etherscan.io",
+    apiUrl: "https://api-testnet-7n7d.herokuapp.com",
+    contracts: {
+      token: "0x8D8572E3bBC1F813997b9C4503c2243CcF3f2D72",
+      usdc: "0x10297B02cFBe672267903E92deEc36Cff24C5D77",
+      profitDistributor: "0xA9dBEBd6898961cB5B3DA7BeeA9b3A1974956771",
+      tradingVault: "0x3728F306Bc29d2A702cDb7919495E54F809405F8",
+      governanceDao: "0x3DE4AB52e6Aaba118aa681eC83fb7c1bC176f664",
+    },
+  },
+  mainnet: {
+    chainId: 1,
+    name: "Ethereum Mainnet",
+    rpcUrl: "https://eth.llamarpc.com",
+    explorerUrl: "https://etherscan.io",
+    apiUrl: "https://api-7n7d.herokuapp.com",
+    contracts: {
+      token: "",
+      usdc: "",
+      profitDistributor: "",
+      tradingVault: "",
+      governanceDao: "",
+    },
+  },
 } as const;
 
-/** Arbitrum Sepolia chain ID */
-export const CHAIN_ID = 421614;
+export const DECIMALS = {
+  USDC: 6,
+  TOKEN: 18,
+  SHARES: 18,
+} as const;
 
-/** Default agent API base URL */
-export const DEFAULT_AGENT_API = 'https://agent-testnet-7n7d.herokuapp.com';
+export const API_PATHS = {
+  status: "/api/v1/agent/status",
+  positions: "/api/v1/agent/positions",
+  balance: "/api/v1/agent/balance",
+  chat: "/api/v1/agent/chat",
+  contracts: "/api/v1/agent/contracts",
+  health: "/api/v1/agent/health",
+} as const;
