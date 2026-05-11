@@ -1,7 +1,7 @@
 {
   "name": "@7n7d/sdk",
-  "version": "0.2.0",
-  "description": "TypeScript SDK for the 7N7D protocol \u2014 REST API and on-chain contract interactions",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for the 7N7D protocol — REST API and on-chain contract interactions",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
