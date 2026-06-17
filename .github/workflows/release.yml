@@ -1,0 +1,67 @@
+name: Release
+
+# Automated versioning + npm publish + GitHub release.
+# Driven by Conventional Commits on main: feat → minor, fix → patch,
+# feat!: / BREAKING CHANGE → major. release-please opens/updates a release
+# PR; merging it triggers npm publish and a GitHub release.
+#
+# Required repo secrets:
+#   NPM_PUBLISH_TOKEN  — npm automation token with publish scope on @7n7d/*
+#
+# Optional repo variables:
+#   RELEASE_PLEASE_CONFIG  — JSON string overriding default config
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-latest
+    steps:
+      - name: release-please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          release-type: npm
+          package-name: '@7n7d/sdk'
+          # Versioning: only this package is touched (the monorepo lives in
+          # byennen-team/7N7D and syncs into here periodically).
+          include-component-in-tag: false
+
+  publish:
+    name: Publish to npm
+    if: ${{ steps.release.outputs.release_created }}
+    needs: release-please
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout released tag
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
